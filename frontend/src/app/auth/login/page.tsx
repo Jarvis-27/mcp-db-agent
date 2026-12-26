@@ -1,13 +1,13 @@
 'use client'
 
-import { use, useEffect } from 'react'
+import { use, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { AlertCircle } from 'lucide-react'
 import { BrandMark } from '@/components/brand-mark'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { useDetectedTimezone } from '@/lib/use-detected-timezone'
+import { detectTimezone } from '@/lib/use-detected-timezone'
 
 interface Props {
   searchParams: Promise<{ token?: string; error?: string }>
@@ -16,14 +16,20 @@ interface Props {
 export default function LoginCallbackPage({ searchParams }: Props) {
   const { token, error } = use(searchParams)
   const router = useRouter()
-  const tz = useDetectedTimezone()
+  const redirected = useRef(false)
 
+  // The token is single-use, so redirect exactly once. Read the timezone here
+  // rather than via useDetectedTimezone(): that hook returns '' on the hydration
+  // render and the real zone one render later, which re-ran this effect and
+  // spent the token twice (first call 200, second 400 "already used").
   useEffect(() => {
-    if (error || !token) return
+    if (error || !token || redirected.current) return
+    redirected.current = true
     const params = new URLSearchParams({ token })
+    const tz = detectTimezone()
     if (tz) params.set('tz', tz)
     router.replace(`/auth/login/complete?${params.toString()}`)
-  }, [error, router, token, tz])
+  }, [error, router, token])
 
   if (error) {
     return (

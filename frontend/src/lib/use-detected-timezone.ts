@@ -6,7 +6,8 @@ function subscribe() {
   return () => {}
 }
 
-function getClientSnapshot(): string {
+/** The browser's IANA timezone, or '' if unavailable. Client-only. */
+export function detectTimezone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || ''
   } catch {
@@ -19,5 +20,5 @@ function getServerSnapshot(): string {
 }
 
 export function useDetectedTimezone(): string {
-  return useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot)
+  return useSyncExternalStore(subscribe, detectTimezone, getServerSnapshot)
 }
